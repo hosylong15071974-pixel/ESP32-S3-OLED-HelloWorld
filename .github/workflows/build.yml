@@ -10,25 +10,27 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Build firmware
-        uses: arduino/compile-sketches@v1
-        with:
-          fqbn: esp32:esp32:esp32s3
-          platforms: |
-            - name: esp32:esp32
-              source-url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
-          libraries: |
-            - name: Adafruit GFX Library
-            - name: Adafruit SSD1306
-          sketch-paths: |
-            - OLED_Test
-          output-path: build
+      - uses: arduino/setup-arduino-cli@v2
+
+      - name: Install ESP32 and libraries
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+          arduino-cli lib install "Adafruit GFX Library"
+          arduino-cli lib install "Adafruit SSD1306"
+
+      - name: Compile firmware
+        run: |
+          mkdir -p build
+          arduino-cli compile --fqbn esp32:esp32:esp32s3 --output-dir build OLED_Test
 
       - name: Upload BIN
         uses: actions/upload-artifact@v4
         with:
           name: ESP32-S3-OLED-HelloWorld
-          path: build/**/*.bin
+          path: build/*.bin
+          if-no-files-found: error
